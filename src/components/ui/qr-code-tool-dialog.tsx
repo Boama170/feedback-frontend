@@ -1,4 +1,3 @@
- /* eslint-disable @typescript-eslint/no-unused-vars */ 
 'use client';
 
 import { useState } from 'react';
@@ -12,7 +11,7 @@ import {
 } from './dialog';
 import { Button } from './button';
 import { Input } from './input';
-import { QrCode, Download, Printer, MessageSquare } from 'lucide-react';
+import { QrCode, Download, Printer, MessageSquare, User, Shield, Share } from 'lucide-react';
 import QRCode from 'qrcode';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -24,7 +23,7 @@ interface QRCodeToolDialogProps {
 }
 
 export function QRCodeToolDialog({ open, onOpenChange }: QRCodeToolDialogProps) {
-  const [mode, setMode] = useState<'initial' | 'custom' | 'feedback'>('initial');
+  const [mode, setMode] = useState<'initial' | 'custom' | 'feedback' | 'role_selection'>('initial');
   const [customLink, setCustomLink] = useState('');
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -34,8 +33,7 @@ export function QRCodeToolDialog({ open, onOpenChange }: QRCodeToolDialogProps) 
   };
 
   const handleFeedback = () => {
-    setMode('feedback');
-    // Navigation will be handled by Link
+    setMode('role_selection');
   };
 
   const generateCustomQR = async () => {
@@ -113,6 +111,31 @@ export function QRCodeToolDialog({ open, onOpenChange }: QRCodeToolDialogProps) 
     }
   };
 
+  const shareQRCode = async () => {
+    if (navigator.share && customLink) {
+      try {
+        await navigator.share({
+          title: 'Custom QR Code',
+          text: `Check out this QR code for: ${customLink}`,
+          url: customLink,
+        });
+        toast.success("Shared successfully!");
+      } catch (error) {
+        console.error("Error sharing:", error);
+        toast.error("Failed to share");
+      }
+    } else {
+      // Fallback: copy to clipboard
+      try {
+        await navigator.clipboard.writeText(customLink);
+        toast.success("Link copied to clipboard!");
+      } catch (error) {
+        console.error("Failed to copy link:", error);
+        toast.error("Failed to copy link");
+      }
+    }
+  };
+
   const resetDialog = () => {
     setMode('initial');
     setCustomLink('');
@@ -143,10 +166,28 @@ export function QRCodeToolDialog({ open, onOpenChange }: QRCodeToolDialogProps) 
               <QrCode className="mr-2 h-4 w-4" />
               Generate ANY QR Code
             </Button>
+            <Button onClick={handleFeedback} variant="secondary" className="w-full">
+              <MessageSquare className="mr-2 h-4 w-4" />
+              Customer Feedback
+            </Button>
+          </div>
+        )}
+
+        {mode === 'role_selection' && (
+          <div className="space-y-4">
+            <p className="text-sm text-center text-muted-foreground">
+              Are you an admin or a worker?
+            </p>
             <Link href="/companies" onClick={() => onOpenChange(false)}>
+              <Button variant="default" className="w-full">
+                <Shield className="mr-2 h-4 w-4" />
+                Admin - Manage Companies
+              </Button>
+            </Link>
+            <Link href="/worker" onClick={() => onOpenChange(false)}>
               <Button variant="secondary" className="w-full">
-                <MessageSquare className="mr-2 h-4 w-4" />
-                Customer Feedback
+                <User className="mr-2 h-4 w-4" />
+                Worker - Company Access
               </Button>
             </Link>
           </div>
@@ -205,6 +246,10 @@ export function QRCodeToolDialog({ open, onOpenChange }: QRCodeToolDialogProps) 
             <Button onClick={printQRCode} variant="outline">
               <Printer className="mr-2 h-4 w-4" />
               Print
+            </Button>
+            <Button onClick={shareQRCode} variant="outline">
+              <Share className="mr-2 h-4 w-4" />
+              Share
             </Button>
           </DialogFooter>
         )}

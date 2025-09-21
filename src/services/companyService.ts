@@ -26,6 +26,12 @@ export class CompanyService {
     return Promise.resolve(allCompanies.find(company => company.slug === slug));
   }
 
+  async getCompanyByName(name: string): Promise<Company | undefined> {
+    // This can be replaced with an API call later
+    const allCompanies = await this.getCompanies();
+    return Promise.resolve(allCompanies.find(company => company.name.toLowerCase() === name.toLowerCase()));
+  }
+
   async validateCompany(slug: string): Promise<boolean> {
     const company = await this.getCompanyBySlug(slug);
     return !!company;

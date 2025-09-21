@@ -8,8 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Download, Eye, Printer, QrCode, Copy, Plus, ExternalLink } from "lucide-react"
-import Link from "next/link"
+import { Download, Eye, Printer, QrCode, Copy, Plus, Share, Search } from "lucide-react"
+import { useRouter } from "next/navigation"
 import QRCode from 'qrcode'
 import Image from "next/image"
 import { Company } from "@/types/company"
@@ -22,7 +22,13 @@ interface CompaniesTableProps {
 }
 
 export function CompaniesTable({ companies: propCompanies }: CompaniesTableProps) {
+  const router = useRouter()
   const [companies, setCompanies] = useState<Company[]>([])
+  const [searchTerm, setSearchTerm] = useState("")
+
+  const filteredCompanies = companies.filter(company =>
+    company.name.toLowerCase().includes(searchTerm.toLowerCase())
+  )
 
   useEffect(() => {
     const stored = localStorage.getItem('companies')
@@ -38,8 +44,6 @@ export function CompaniesTable({ companies: propCompanies }: CompaniesTableProps
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [newCompany, setNewCompany] = useState({
     name: "",
-    subsidiaries: "",
-    domain: "",
   })
     const [isQrDialogOpen, setIsQrDialogOpen] = useState(false)
     const [selectedCompany, setSelectedCompany] = useState<Company | null>(null)
@@ -47,22 +51,17 @@ export function CompaniesTable({ companies: propCompanies }: CompaniesTableProps
 
 
   const handleAddCompany = () => {
-    if (newCompany.name && newCompany.domain) {
+    if (newCompany.name) {
       const company: Company = {
         id: Date.now().toString(),
         name: newCompany.name,
-        subsidiaries: newCompany.subsidiaries
-          .split(",")
-          .map((s) => s.trim())
-          .filter((s) => s),
-        domain: newCompany.domain,
         slug: newCompany.name.toLowerCase().replace(/\s+/g, "-"),
-        feedbackUrl: `${newCompany.domain}/feedback`,
+        feedbackUrl: `/${newCompany.name.toLowerCase().replace(/\s+/g, "-")}/feedback`,
       }
       const updated = [...companies, company]
       setCompanies(updated)
       localStorage.setItem('companies', JSON.stringify(updated))
-      setNewCompany({ name: "", subsidiaries: "", domain: "" })
+      setNewCompany({ name: "" })
       setIsAddDialogOpen(false)
     }
   }
@@ -157,6 +156,26 @@ export function CompaniesTable({ companies: propCompanies }: CompaniesTableProps
             toast.error("Failed to copy link")
         }
     }
+
+    const shareQRCode = async (company: Company) => {
+        const feedbackUrl = `${window.location.origin}/companies/${company.slug}/form`
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: `${company.name} Feedback`,
+                    text: `Scan the QR code or use this link to provide feedback for ${company.name}`,
+                    url: feedbackUrl,
+                })
+                toast.success("Shared successfully!")
+            } catch (error) {
+                console.error("Error sharing:", error)
+                toast.error("Failed to share")
+            }
+        } else {
+            // Fallback: copy to clipboard
+            await copyFeedbackLink(company)
+        }
+    }
   
   return (
     <TooltipProvider>
@@ -185,24 +204,6 @@ export function CompaniesTable({ companies: propCompanies }: CompaniesTableProps
                       placeholder="Enter company name"
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="subsidiaries">Subsidiaries (comma-separated)</Label>
-                    <Input
-                      id="subsidiaries"
-                      value={newCompany.subsidiaries}
-                      onChange={(e) => setNewCompany({ ...newCompany, subsidiaries: e.target.value })}
-                      placeholder="Subsidiary 1, Subsidiary 2, ..."
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="domain">Company Domain</Label>
-                    <Input
-                      id="domain"
-                      value={newCompany.domain}
-                      onChange={(e) => setNewCompany({ ...newCompany, domain: e.target.value })}
-                      placeholder="https://company.com"
-                    />
-                  </div>
                   <Button onClick={handleAddCompany} className="w-full">
                     Add Company
                   </Button>
@@ -212,46 +213,26 @@ export function CompaniesTable({ companies: propCompanies }: CompaniesTableProps
           </div>
         </CardHeader>
         <CardContent>
+          <div className="flex items-center space-x-2 mb-4">
+            <Search className="h-4 w-4" />
+            <Input
+              placeholder="Search companies..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="max-w-sm"
+            />
+          </div>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Company</TableHead>
-                <TableHead>Subsidiaries</TableHead>
-                <TableHead>Domain</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {companies.map((company) => (
+              {filteredCompanies.map((company) => (
                 <TableRow key={company.id}>
                   <TableCell className="font-medium">{company.name}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {(company.subsidiaries || []).map((subsidiary, index) => (
-                        <span
-                          key={index}
-                          className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-secondary text-secondary-foreground"
-                        >
-                          {subsidiary}
-                        </span>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {company.domain ? (
-                      <a
-                        href={company.domain}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-blue-600 hover:text-blue-800 hover:underline"
-                      >
-                        {company.domain}
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    ) : (
-                      'N/A'
-                    )}
-                  </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                         <Tooltip>
@@ -275,10 +256,9 @@ export function CompaniesTable({ companies: propCompanies }: CompaniesTableProps
                         </TooltipContent>
                       </Tooltip>
 
-                      <Link href={`/companies/${company.slug}/feedback`} className="flex-1">
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button variant="ghost" size="sm">
+                          <Button variant="ghost" size="sm" onClick={() => router.push(`/companies/${company.slug}/feedback`)}>
                             <Eye className="h-4 w-4" />
                           </Button>
                         </TooltipTrigger>
@@ -286,7 +266,6 @@ export function CompaniesTable({ companies: propCompanies }: CompaniesTableProps
                           <p>View Feedback</p>
                         </TooltipContent>
                       </Tooltip>
-                          </Link>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -306,6 +285,7 @@ export function CompaniesTable({ companies: propCompanies }: CompaniesTableProps
                         <div className="flex gap-2">
                             <Button onClick={downloadQRCode}><Download className="mr-2 h-4 w-4" /> Download</Button>
                             <Button onClick={printQRCode}><Printer className="mr-2 h-4 w-4" /> Print</Button>
+                            <Button onClick={() => shareQRCode(selectedCompany!)}><Share className="mr-2 h-4 w-4" /> Share</Button>
                         </div>
                     </div>
                 ) : (

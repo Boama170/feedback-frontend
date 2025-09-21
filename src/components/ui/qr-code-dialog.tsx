@@ -12,7 +12,7 @@ import {
 } from './dialog';
 import { Button } from './button';
 import { Input } from './input';
-import { QrCode, Download, Printer, Copy } from 'lucide-react';
+import { QrCode, Download, Printer, Copy, Share } from 'lucide-react';
 import QRCode from 'qrcode';
 import Image from 'next/image';
 import { toast } from 'sonner';
@@ -84,21 +84,21 @@ export function QRCodeDialog({ company, open, onOpenChange }: QRCodeDialogProps)
             <head>
               <title>Custom QR Code</title>
               <style>
-                body { 
-                  display: flex; 
-                  justify-content: center; 
-                  align-items: center; 
-                  min-height: 100vh; 
-                  margin: 0; 
+                body {
+                  display: flex;
+                  justify-content: center;
+                  align-items: center;
+                  min-height: 100vh;
+                  margin: 0;
                   font-family: Arial, sans-serif;
                 }
                 .qr-container {
                   text-align: center;
                   padding: 20px;
                 }
-                img { 
-                  max-width: 100%; 
-                  height: auto; 
+                img {
+                  max-width: 100%;
+                  height: auto;
                 }
               </style>
             </head>
@@ -113,6 +113,31 @@ export function QRCodeDialog({ company, open, onOpenChange }: QRCodeDialogProps)
         `);
         printWindow.document.close();
         printWindow.print();
+      }
+    }
+  };
+
+  const shareQRCode = async () => {
+    if (navigator.share && customLink) {
+      try {
+        await navigator.share({
+          title: 'Custom QR Code',
+          text: `Check out this QR code for: ${customLink}`,
+          url: customLink,
+        });
+        toast.success("Shared successfully!");
+      } catch (error) {
+        console.error("Error sharing:", error);
+        toast.error("Failed to share");
+      }
+    } else {
+      // Fallback: copy to clipboard
+      try {
+        await navigator.clipboard.writeText(customLink);
+        toast.success("Link copied to clipboard!");
+      } catch (error) {
+        console.error("Failed to copy link:", error);
+        toast.error("Failed to copy link");
       }
     }
   };
@@ -207,6 +232,10 @@ export function QRCodeDialog({ company, open, onOpenChange }: QRCodeDialogProps)
             <Button onClick={printQRCode} variant="outline">
               <Printer className="mr-2 h-4 w-4" />
               Print
+            </Button>
+            <Button onClick={shareQRCode} variant="outline">
+              <Share className="mr-2 h-4 w-4" />
+              Share
             </Button>
           </DialogFooter>
         )}

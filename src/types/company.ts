@@ -3,7 +3,6 @@ export interface Company {
   name: string;
   slug: string;
   feedbackUrl?: string;
-  subsidiaries?: string[];
-  domain?: string;
+  primaryColor?: string;
 }
 

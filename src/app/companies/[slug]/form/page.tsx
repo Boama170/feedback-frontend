@@ -1,10 +1,10 @@
- /* eslint-disable @typescript-eslint/no-explicit-any */ 
-  /* eslint-disable @typescript-eslint/no-unused-vars */ 
+ /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CompanyService } from "@/services/companyService";
+import { Company } from "@/types/company";
 import {
   Card,
   CardContent,
@@ -18,7 +18,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CheckCircle } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import Image from 'next/image'
 
 interface FeedbackData {
   customerName: string;
@@ -33,8 +32,20 @@ export default function FeedbackForm() {
   const router = useRouter();
   const slug = params?.slug as string;
 
-  const [company, setCompany] = useState<any>(null);
+  const [company, setCompany] = useState<Company | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Helper function to validate URL
+  const isValidUrl = (string: string) => {
+    try {
+      // Add protocol if missing
+      const url = string.startsWith('http') ? string : `https://${string}`;
+      new URL(url);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
 
   const [formData, setFormData] = useState<FeedbackData>({
     customerName: "",
@@ -57,8 +68,8 @@ export default function FeedbackForm() {
       if (!data) {
         const stored = localStorage.getItem('companies');
         if (stored) {
-          const storedCompanies = JSON.parse(stored);
-          data = storedCompanies.find((company: any) => company.slug === slug);
+          const storedCompanies: Company[] = JSON.parse(stored);
+          data = storedCompanies.find((company) => company.slug === slug);
         }
       }
 
@@ -185,14 +196,6 @@ export default function FeedbackForm() {
                 <Card className="rounded-2xl shadow-sm">
                   <CardHeader className="text-center space-y-2 pb-4">
                     <CardTitle className="flex items-center justify-center gap-2 text-lg">
-                      {company.domain && (
-                        <Image
-                          src={`${company.domain.replace(/\/$/, '')}/favicon.ico`}
-                          alt={`${company.name} logo`}
-                          className="w-5 h-5 rounded"
-                          onError={(e) => (e.currentTarget.style.display = 'none')}
-                        />
-                      )}
                       {company.name} Feedback
                     </CardTitle>
                     <CardDescription className="text-sm leading-relaxed">
